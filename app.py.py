@@ -127,7 +127,53 @@ if uploaded_file is not None:
     col2.metric("Total Columns", len(df.columns))
     col3.metric("Missing Values", int(df.isnull().sum().sum()))
     col4.metric("Duplicate Rows", int(df.duplicated().sum()))
+    st.subheader("KPI Cards")
 
+    kpi_df = df.copy()
+
+    filter_col = st.selectbox(
+        "Select KPI Filter Column",
+        ["All Columns"] + df.columns.tolist()
+    )
+
+    if filter_col != "All Columns":
+        options = df[filter_col].dropna().unique().tolist()
+
+        mode = st.radio(
+            "Filter Mode",
+            ["All", "Custom"],
+            horizontal=True
+        )
+
+        if mode == "Custom":
+            selected = st.multiselect(
+                "Select Values", options
+            )
+            kpi_df = df[df[filter_col].isin(selected)]
+
+    numeric_cols = df.select_dtypes(
+        include="number"
+    ).columns.tolist()
+
+    if numeric_cols:
+        kpi_col = st.selectbox(
+            "Select KPI Column", numeric_cols
+        )
+
+        k1, k2, k3, k4 = st.columns(4)
+
+        k1.metric("Total", f"{kpi_df[kpi_col].sum():,.2f}")
+        k2.metric("Average", f"{kpi_df[kpi_col].mean():,.2f}")
+        k3.metric("Maximum", f"{kpi_df[kpi_col].max():,.2f}")
+        k4.metric("Minimum", f"{kpi_df[kpi_col].min():,.2f}")
+    st.download_button(
+        "Download Filtered Data (CSV)",
+        kpi_df.to_csv(index=False).encode("utf-8"),
+        "filtered_data.csv",
+        "text/csv",
+        key="kpi_csv_download"
+    )
+    st.divider()
     st.subheader("Dataset Preview")
     st.dataframe(df, use_container_width=True)
     st.divider()
