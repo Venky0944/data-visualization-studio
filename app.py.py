@@ -28,6 +28,71 @@ st.markdown("""
 }
 </style>
 """, unsafe_allow_html=True)
+st.markdown("""
+<style>
+
+/* Dashboard background */
+.stApp {
+    background: #f0f5fa;
+    color: #172554;
+}
+
+/* Main heading */
+.stApp h1 {
+    background: linear-gradient(90deg, #2563eb, #0d9488);
+    color: white !important;
+    padding: 24px;
+    border-radius: 15px;
+    text-align: center;
+}
+
+/* Section headings */
+.stApp h2, .stApp h3 {
+    color: #1d4ed8;
+    font-weight: 700;
+}
+
+/* Sidebar */
+[data-testid="stSidebar"] {
+    background: #dbeafe;
+    border-right: 2px solid #93c5fd;
+}
+
+/* KPI cards */
+[data-testid="stMetric"] {
+    background: white;
+    padding: 20px;
+    border-radius: 15px;
+    border-left: 5px solid #0d9488;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+/* KPI values */
+[data-testid="stMetricValue"] {
+    color: #2563eb;
+    font-weight: 700;
+}
+
+/* Buttons */
+.stButton button,
+.stDownloadButton button {
+    background: linear-gradient(90deg, #2563eb, #0d9488);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+/* Charts */
+[data-testid="stPlotlyChart"] {
+    background: white;
+    padding: 15px;
+    border-radius: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+
+</style>
+""", unsafe_allow_html=True)
 
 st.title("📊 Data Visualization Studio")
 st.markdown("Transform your data into interactive visual insights.")
