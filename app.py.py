@@ -74,6 +74,37 @@ def generate_pdf(fig, df, chart_type=None, x_axis=None, y_axis=None):
     return buffer.getvalue()
 if uploaded_file is not None:
     df = pd.read_csv(uploaded_file)
+    st.subheader("Create Calculated Column")
+
+    calc_cols = df.select_dtypes(include="number").columns.tolist()
+
+    if calc_cols:
+        with st.expander("Calculated Column Builder"):
+            col1 = st.selectbox("First Column", calc_cols)
+            operation = st.selectbox(
+                "Select Operation",
+                ["Addition", "Subtraction",
+                 "Multiplication", "Division"]
+            )
+            col2 = st.selectbox("Second Column", calc_cols)
+            new_name = st.text_input("New Column Name")
+
+            if st.checkbox("Enable Calculated Column"):
+                if not new_name.strip():
+                    st.warning("Enter a column name")
+                elif new_name in df.columns:
+                    st.warning("Column name already exists")
+                else:
+                    if operation == "Addition":
+                        df[new_name] = df[col1] + df[col2]
+                    elif operation == "Subtraction":
+                        df[new_name] = df[col1] - df[col2]
+                    elif operation == "Multiplication":
+                        df[new_name] = df[col1] * df[col2]
+                    elif operation == "Division":
+                        df[new_name] = df[col1] / df[col2].replace(0, np.nan)
+
+                    st.success(f"{new_name} created successfully!")
     st.sidebar.divider()
     st.sidebar.header("🎛️ Row Selection")
 
@@ -130,42 +161,70 @@ if uploaded_file is not None:
     st.subheader("KPI Cards")
 
     kpi_df = df.copy()
-
-    filter_col = st.selectbox(
-        "Select KPI Filter Column",
-        ["All Columns"] + df.columns.tolist()
+    filter_cols = st.multiselect(
+        "Select KPI Filter Columns",
+        df.columns.tolist()
     )
 
-    if filter_col != "All Columns":
-        options = df[filter_col].dropna().unique().tolist()
+    for col in filter_cols:
+        options = df[col].dropna().unique().tolist()
 
         mode = st.radio(
-            "Filter Mode",
+            f"Filter Mode - {col}",
             ["All", "Custom"],
-            horizontal=True
+            horizontal=True,
+            key=f"kpi_mode_{col}"
         )
 
         if mode == "Custom":
             selected = st.multiselect(
-                "Select Values", options
+                f"Select {col} Values",
+                options,
+                key=f"kpi_values_{col}"
             )
-            kpi_df = df[df[filter_col].isin(selected)]
 
+            kpi_df = kpi_df[kpi_df[col].isin(selected)]
+
+    st.write(f"Matching Records: {len(kpi_df)}")
+
+    if kpi_df.empty:
+        st.warning("No matching records found")
     numeric_cols = df.select_dtypes(
         include="number"
     ).columns.tolist()
 
-    if numeric_cols:
+    if numeric_cols and not kpi_df.empty:
         kpi_col = st.selectbox(
-            "Select KPI Column", numeric_cols
+            "Select KPI Column",
+            numeric_cols,
+            index=None,
+            placeholder="Choose options"
         )
 
-        k1, k2, k3, k4 = st.columns(4)
+        metrics = st.multiselect(
+            "Select KPI Metrics",
+            ["Total", "Average", "Maximum", "Minimum",
+             "Count", "Median", "Standard Deviation"],
+            default=[],
+            placeholder="Choose options"
+        )
 
-        k1.metric("Total", f"{kpi_df[kpi_col].sum():,.2f}")
-        k2.metric("Average", f"{kpi_df[kpi_col].mean():,.2f}")
-        k3.metric("Maximum", f"{kpi_df[kpi_col].max():,.2f}")
-        k4.metric("Minimum", f"{kpi_df[kpi_col].min():,.2f}")
+        if kpi_col is not None and metrics:
+            values = {
+                "Total": kpi_df[kpi_col].sum(),
+                "Average": kpi_df[kpi_col].mean(),
+                "Maximum": kpi_df[kpi_col].max(),
+                "Minimum": kpi_df[kpi_col].min(),
+                "Count": kpi_df[kpi_col].count(),
+                "Median": kpi_df[kpi_col].median(),
+                "Standard Deviation": kpi_df[kpi_col].std()
+            }
+
+            for i in range(0, len(metrics), 4):
+                cols = st.columns(len(metrics[i:i+4]))
+
+                for card, metric in zip(cols, metrics[i:i+4]):
+                    card.metric(metric, f"{values[metric]:,.2f}")
     st.download_button(
         "Download Filtered Data (CSV)",
         kpi_df.to_csv(index=False).encode("utf-8"),
@@ -323,7 +382,7 @@ if uploaded_file is not None:
         fig.update_layout(
             template="plotly_white",
             height=500,
-            title=chart_type
+            title=f"{y_axis} by {x_axis}",
         )
 
         fig.update_layout(
